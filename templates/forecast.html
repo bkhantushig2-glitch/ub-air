@@ -1,0 +1,84 @@
+{% extends "base.html" %}
+{% block title %}UB Air &mdash; 24h Forecast{% endblock %}
+
+{% block content %}
+<h1>24-hour PM2.5 forecast</h1>
+<p class="muted">
+  Based on conditions at {{ forecast.based_on_time }} &middot;
+  predicting for {{ forecast.target_time }} (local time)
+</p>
+
+<section class="forecast-headline" style="--band: {{ category.color }};">
+  <div>
+    <div class="big-number">{{ forecast.predicted_pm25 }}</div>
+    <div class="unit">&micro;g/m&sup3; PM2.5 expected</div>
+    <div class="band-label">{{ category.label }}</div>
+  </div>
+  <div class="forecast-vs">
+    <p>Right now: <strong>{{ forecast.pm25_now }}</strong> &micro;g/m&sup3; ({{ now_category.label }})</p>
+    {% set delta = forecast.predicted_pm25 - forecast.pm25_now %}
+    <p>Change: <strong>{{ '%+.1f' % delta }}</strong> &micro;g/m&sup3; over 24h</p>
+  </div>
+</section>
+
+<section>
+  <h2>Recent readings &amp; forecast</h2>
+  <canvas id="forecastChart" height="120"></canvas>
+  <p class="muted">
+    Blue: last 48h of measured PM2.5. Red dot: our Random Forest 24h prediction.
+    {% if forecast.reference_series %}Grey: Open-Meteo's own short-range forecast, for comparison.{% endif %}
+  </p>
+</section>
+
+<section>
+  <h2>What this means</h2>
+  <ul class="advice-list">
+    {% for item in advice %}<li>{{ item }}</li>{% endfor %}
+  </ul>
+</section>
+
+{% if card %}
+<section>
+  <h2>About this forecast</h2>
+  <p>
+    The prediction comes from a Random Forest model trained on
+    {{ '{:,}'.format(card.n_train_rows) }} hours of Ulaanbaatar air-quality and
+    weather data ({{ card.data_range[0][:10] }} to {{ card.data_range[1][:10] }}).
+    On a held-out test winter it reached <strong>R&sup2; {{ '%.2f' % card.metrics.r2 }}</strong>
+    with an average error (MAE) of <strong>{{ '%.1f' % card.metrics.mae }} &micro;g/m&sup3;</strong>,
+    beating a naive "tomorrow = today" baseline by about
+    {{ '%.0f' % ((1 - card.metrics.rmse / card.metrics.persistence_rmse) * 100) }}%.
+  </p>
+</section>
+{% endif %}
+
+{% if past_forecasts %}
+<section>
+  <h2>Recent predictions logged</h2>
+  <table class="log">
+    <tr><th>Made at (UTC)</th><th>For</th><th>Predicted</th><th>PM2.5 when predicted</th></tr>
+    {% for f in past_forecasts %}
+    <tr>
+      <td>{{ f.made_at[:16].replace('T', ' ') }}</td>
+      <td>{{ f.target_time }}</td>
+      <td>{{ f.predicted_pm25 }}</td>
+      <td>{{ f.pm25_at_prediction if f.pm25_at_prediction is not none else '--' }}</td>
+    </tr>
+    {% endfor %}
+  </table>
+</section>
+{% endif %}
+{% endblock %}
+
+{% block scripts %}
+<script>
+  const actualSeries = {{ forecast.actual_series | tojson }};
+  const referenceSeries = {{ forecast.reference_series | tojson }};
+  const predictedPoint = {
+    time: {{ forecast.target_time[5:] | tojson }},
+    pm2_5: {{ forecast.predicted_pm25 }}
+  };
+</script>
+<script src="{{ url_for('static', filename='app.js') }}"></script>
+<script>renderForecastChart();</script>
+{% endblock %}

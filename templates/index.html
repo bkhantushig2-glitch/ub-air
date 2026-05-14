@@ -1,0 +1,83 @@
+{% extends "base.html" %}
+{% block title %}UB Air &mdash; Now{% endblock %}
+
+{% block content %}
+<h1>Ulaanbaatar air quality</h1>
+<p class="muted">Latest reading: {{ snapshot.time }} (local time)</p>
+
+{% if stale %}
+<div class="banner warn">
+  Live data source is unreachable right now &mdash; showing the last saved reading
+  {% if snapshot._cached_at %}(cached {{ snapshot._cached_at[:16].replace('T', ' ') }} UTC){% endif %}.
+</div>
+{% endif %}
+
+{% if dust.active %}
+<div class="banner dust">
+  <strong>Dust watch:</strong> {{ dust.message }}
+</div>
+{% endif %}
+
+<section class="hero" style="--band: {{ category.color }};">
+  <div class="hero-main">
+    <div class="big-number">{{ snapshot.pm2_5 if snapshot.pm2_5 is not none else '--' }}</div>
+    <div class="unit">&micro;g/m&sup3; PM2.5</div>
+    <div class="band-label">{{ category.label }}</div>
+  </div>
+  <div class="hero-advice">
+    <p>{{ category.advice }}</p>
+    {% if category.who_ratio %}
+    <p class="muted">That is {{ category.who_ratio }}&times; the WHO 24-hour safe guideline (15 &micro;g/m&sup3;).</p>
+    {% endif %}
+    {% if forecast %}
+    <p class="forecast-inline">
+      Tomorrow ~<strong>{{ forecast.predicted_pm25 }}</strong> &micro;g/m&sup3; &middot;
+      <a href="{{ url_for('forecast_page') }}">see 24h forecast &rarr;</a>
+    </p>
+    {% endif %}
+  </div>
+</section>
+
+<section>
+  <h2>Other pollutants</h2>
+  <div class="grid">
+    {% set cards = [
+      ('PM10', snapshot.pm10, '&micro;g/m&sup3;'),
+      ('US AQI', snapshot.us_aqi, us_aqi_label),
+      ('SO&#8322; (coal burning)', snapshot.sulphur_dioxide, '&micro;g/m&sup3;'),
+      ('NO&#8322;', snapshot.nitrogen_dioxide, '&micro;g/m&sup3;'),
+      ('CO', snapshot.carbon_monoxide, '&micro;g/m&sup3;'),
+      ('Ozone', snapshot.ozone, '&micro;g/m&sup3;'),
+      ('Dust', snapshot.dust, '&micro;g/m&sup3;'),
+      ('Temperature', snapshot.temperature_2m, '&deg;C'),
+    ] %}
+    {% for label, value, unit in cards %}
+    <div class="card">
+      <div class="card-label">{{ label | safe }}</div>
+      <div class="card-value">{{ value if value is not none else '--' }}</div>
+      <div class="card-unit">{{ unit | safe }}</div>
+    </div>
+    {% endfor %}
+  </div>
+</section>
+
+<section>
+  <h2>What should I do today?</h2>
+  <ul class="advice-list">
+    {% for item in advice %}<li>{{ item }}</li>{% endfor %}
+  </ul>
+</section>
+
+<section>
+  <h2>Last 48 hours</h2>
+  <canvas id="historyChart" height="110"></canvas>
+</section>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  const history48h = {{ snapshot.history_48h | tojson }};
+</script>
+<script src="{{ url_for('static', filename='app.js') }}"></script>
+<script>renderHistoryChart();</script>
+{% endblock %}
