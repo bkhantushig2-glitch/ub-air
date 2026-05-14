@@ -12,8 +12,31 @@ import logging
 from flask import Flask, jsonify, render_template
 
 from air import db, model, trends
-from air.aqi import dust_storm_status, health_advice, pm25_category, us_aqi_category
+from air.aqi import (POLLUTANT_INFO, dust_storm_status, headline, health_advice,
+                     pm25_category, pollutant_status, scale_position, us_aqi_category)
 from air.openmeteo import OpenMeteoError
+
+# Dashboard cards, in display order. (key, unit)
+_CARD_KEYS = [
+    ("pm10", "µg/m³"), ("us_aqi", "score"), ("sulphur_dioxide", "µg/m³"),
+    ("nitrogen_dioxide", "µg/m³"), ("carbon_monoxide", "µg/m³"), ("ozone", "µg/m³"),
+    ("dust", "µg/m³"), ("temperature_2m", "°C"),
+]
+
+
+def _pollutant_cards(snapshot):
+    """Build the dashboard pollutant cards with explanations and status chips."""
+    cards = []
+    for key, unit in _CARD_KEYS:
+        value = snapshot.get(key)
+        cards.append({
+            "name": POLLUTANT_INFO[key]["name"],
+            "what": POLLUTANT_INFO[key]["what"],
+            "value": value,
+            "unit": unit,
+            "status": pollutant_status(key, value),
+        })
+    return cards
 
 app = Flask(__name__)
 log = logging.getLogger("ub_air")
@@ -25,13 +48,17 @@ def _enrich(snapshot, forecast):
     """Attach health categories, dust status and advice to raw live data."""
     pm = snapshot.get("pm2_5")
     forecast_pm = forecast["predicted_pm25"] if forecast else None
+    category = pm25_category(pm)
     return {
         "snapshot": snapshot,
         "forecast": forecast,
-        "category": pm25_category(pm),
+        "category": category,
+        "headline": headline(pm, category),
+        "scale_pos": scale_position(pm),
         "us_aqi_label": us_aqi_category(snapshot.get("us_aqi")),
         "dust": dust_storm_status(snapshot.get("pm10"), pm, snapshot.get("dust")),
         "advice": health_advice(pm, forecast_pm),
+        "cards": _pollutant_cards(snapshot),
     }
 
 
