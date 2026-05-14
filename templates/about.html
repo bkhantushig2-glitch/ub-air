@@ -1,0 +1,84 @@
+{% extends "base.html" %}
+{% block title %}UB Air &mdash; About{% endblock %}
+
+{% block content %}
+<h1>About UB Air</h1>
+
+<section>
+  <h2>What it does</h2>
+  <p>
+    UB Air shows live air-quality conditions for Ulaanbaatar, forecasts PM2.5
+    24 hours ahead with a machine-learning model, and explains what the numbers
+    mean for daily life. It grew out of a Modern Topics in Data Science research
+    project into a tool anyone in the city can actually use.
+  </p>
+</section>
+
+<section>
+  <h2>Architecture</h2>
+  <pre class="arch">
+Open-Meteo APIs  ->  air/openmeteo.py   (live data fetch, no API key)
+                       |
+                     air/features.py    (feature engineering, shared with training)
+                       |
+        +--------------+---------------+
+        |                              |
+  air/model.py                   air/trends.py
+  (Random Forest, 24h forecast)  (3.5-year history aggregates)
+        |                              |
+  air/aqi.py  (health bands, dust detection, advice)
+        |
+  air/db.py   (SQLite: cached readings + forecast log)
+        |
+     app.py   (Flask routes + JSON API + error handling)
+        |
+  templates/ + static/  (server-rendered pages, Chart.js)
+  </pre>
+</section>
+
+{% if card %}
+<section>
+  <h2>Model card</h2>
+  <table class="log">
+    <tr><th>Algorithm</th><td>Random Forest regressor (scikit-learn)</td></tr>
+    <tr><th>Task</th><td>Predict PM2.5 concentration 24 hours ahead</td></tr>
+    <tr><th>Training data</th><td>{{ '{:,}'.format(card.n_train_rows) }} hourly rows,
+      {{ card.data_range[0][:10] }} to {{ card.data_range[1][:10] }}</td></tr>
+    <tr><th>Features</th><td>{{ card.feature_count }} (PM lags, rolling stats, weather,
+      calendar, and a temperature-inversion proxy)</td></tr>
+    <tr><th>Test RMSE</th><td>{{ '%.1f' % card.metrics.rmse }} &micro;g/m&sup3;</td></tr>
+    <tr><th>Test MAE</th><td>{{ '%.1f' % card.metrics.mae }} &micro;g/m&sup3;</td></tr>
+    <tr><th>Test R&sup2;</th><td>{{ '%.2f' % card.metrics.r2 }}</td></tr>
+    <tr><th>vs. persistence baseline</th><td>{{ '%.0f' % ((1 - card.metrics.rmse / card.metrics.persistence_rmse) * 100) }}% lower RMSE</td></tr>
+    <tr><th>Trained at</th><td>{{ card.trained_at[:16].replace('T', ' ') }} UTC</td></tr>
+  </table>
+</section>
+{% else %}
+<section>
+  <h2>Model card</h2>
+  <p class="muted">The forecast model file is not loaded on this server.</p>
+</section>
+{% endif %}
+
+<section>
+  <h2>Limitations</h2>
+  <ul>
+    <li>Data is from Open-Meteo's reanalysis/forecast (~40&nbsp;km grid), so it
+      reflects city-wide conditions, not individual neighbourhoods.</li>
+    <li>The model has only seen a few winters of data; rare extreme events are
+      harder to predict.</li>
+    <li>It forecasts a single point 24h ahead, not the full hour-by-hour curve.</li>
+  </ul>
+</section>
+
+<section>
+  <h2>Advanced Claude Code features used</h2>
+  <ul>
+    <li><strong>Project Skill</strong> &mdash; <code>.claude/skills/ub-air-quality/</code>
+      encodes air-quality domain knowledge (WHO/US AQI bands, UB inversion physics,
+      health-advice rules) for consistent development.</li>
+    <li><strong>MCP server</strong> &mdash; <code>mcp-server/</code> exposes the live
+      data and forecast as tools, connecting external air-quality services to Claude.</li>
+  </ul>
+</section>
+{% endblock %}

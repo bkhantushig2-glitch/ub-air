@@ -1,0 +1,58 @@
+{% extends "base.html" %}
+{% block title %}UB Air &mdash; Trends{% endblock %}
+
+{% block content %}
+<h1>Historical trends</h1>
+<p class="muted">
+  {{ '{:,}'.format(trends.total_hours) }} hourly readings &middot;
+  {{ trends.date_range[0] }} to {{ trends.date_range[1] }}
+</p>
+
+<section class="season-summary">
+  <div class="season-card heating">
+    <h3>{{ trends.seasons.heating.label }}</h3>
+    <p class="big-number small">{{ trends.seasons.heating.mean }}</p>
+    <p class="muted">mean &micro;g/m&sup3; &middot; median {{ trends.seasons.heating.median }}
+       &middot; peak {{ trends.seasons.heating.max }}</p>
+  </div>
+  <div class="season-card non-heating">
+    <h3>{{ trends.seasons.non_heating.label }}</h3>
+    <p class="big-number small">{{ trends.seasons.non_heating.mean }}</p>
+    <p class="muted">mean &micro;g/m&sup3; &middot; median {{ trends.seasons.non_heating.median }}
+       &middot; peak {{ trends.seasons.non_heating.max }}</p>
+  </div>
+</section>
+<p>
+  Winter heating season PM2.5 averages
+  <strong>{{ '%.1f' % (trends.seasons.heating.mean / trends.seasons.non_heating.mean) }}&times;</strong>
+  higher than summer &mdash; the signature of coal-burning stoves in the ger districts
+  trapped under the valley's temperature inversion.
+</p>
+
+<section>
+  <h2>Daily mean PM2.5 over time</h2>
+  <canvas id="dailyChart" height="110"></canvas>
+</section>
+
+<section>
+  <h2>Average PM2.5 by month</h2>
+  <canvas id="monthlyChart" height="110"></canvas>
+</section>
+
+<section>
+  <h2>Daily cycle during heating season</h2>
+  <canvas id="diurnalChart" height="110"></canvas>
+  <p class="muted">Pollution peaks in the evening and early morning, when stoves are
+    burning hardest and the air is most stable.</p>
+</section>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  const dailyData = {{ trends.daily | tojson }};
+  const monthlyData = {{ trends.monthly | tojson }};
+  const diurnalData = {{ trends.diurnal | tojson }};
+</script>
+<script src="{{ url_for('static', filename='app.js') }}"></script>
+<script>renderTrendCharts();</script>
+{% endblock %}

@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>{% block title %}UB Air{% endblock %}</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+</head>
+<body>
+  <header>
+    <nav class="container">
+      <a class="brand" href="{{ url_for('index') }}">UB&nbsp;Air</a>
+      <div class="links">
+        <a href="{{ url_for('index') }}">Now</a>
+        <a href="{{ url_for('forecast_page') }}">Forecast</a>
+        <a href="{{ url_for('trends_page') }}">Trends</a>
+        <a href="{{ url_for('about_page') }}">About</a>
+      </div>
+    </nav>
+  </header>
+
+  <main class="container">
+    {% block content %}{% endblock %}
+  </main>
+
+  <footer class="container">
+    <p>Air-quality data from <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a>.
+    PM2.5 forecast by a Random Forest model trained on 3.5 years of Ulaanbaatar data.</p>
+    <p class="muted">Built for AUM &middot; AI First Agentic Development capstone.</p>
+  </footer>
+
+  {% block scripts %}{% endblock %}
+</body>
+</html>
