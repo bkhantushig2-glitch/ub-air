@@ -9,9 +9,12 @@ Routes:
 """
 import logging
 
-from flask import Flask, jsonify, render_template
+from dotenv import load_dotenv
+from flask import Flask, jsonify, render_template, request
 
-from air import db, model, trends
+load_dotenv()  # load GROQ_API_KEY etc. from a local .env file if present
+
+from air import assistant, db, model, trends
 from air.aqi import (POLLUTANT_INFO, dust_storm_status, headline, health_advice,
                      pm25_category, pollutant_status, scale_position, us_aqi_category)
 from air.openmeteo import OpenMeteoError
@@ -82,7 +85,14 @@ def index():
             return render_template("error.html",
                                    message="Air-quality data is temporarily unavailable. "
                                            "Please try again in a few minutes."), 503
-    return render_template("index.html", stale=stale, **_enrich(snapshot, forecast))
+
+    enriched = _enrich(snapshot, forecast)
+    ai_summary = None
+    if not stale:
+        ai_summary = assistant.summarize(snapshot, forecast, enriched["category"],
+                                         enriched["dust"], enriched["advice"])
+    return render_template("index.html", stale=stale, ai_summary=ai_summary,
+                           ai_available=assistant.is_available(), **enriched)
 
 
 @app.route("/forecast")
@@ -152,6 +162,30 @@ def api_forecast():
 @app.route("/api/trends")
 def api_trends():
     return jsonify(trends.get_trends())
+
+
+@app.route("/api/ask", methods=["POST"])
+def api_ask():
+    """Answer a visitor's free-text question, grounded in current live data."""
+    if not assistant.is_available():
+        return jsonify(error="The AI assistant is not configured on this server."), 503
+
+    question = (request.get_json(silent=True) or {}).get("question", "").strip()
+    if not question:
+        return jsonify(error="Please type a question."), 400
+
+    try:
+        snapshot, forecast = model.live_overview()
+    except OpenMeteoError as exc:
+        return jsonify(error=f"Could not load current air data: {exc}"), 503
+
+    enriched = _enrich(snapshot, forecast)
+    answer = assistant.ask(question, snapshot, forecast, enriched["category"],
+                           enriched["dust"], enriched["advice"])
+    if answer is None:
+        return jsonify(error="The AI assistant is temporarily unavailable. "
+                             "Please try again shortly."), 503
+    return jsonify(answer=answer)
 
 
 @app.route("/api/health")

@@ -73,6 +73,49 @@ function renderForecastChart() {
   });
 }
 
+// --- dashboard: "ask about today's air" box ---
+async function askAir() {
+  const input = document.getElementById("askInput");
+  const button = document.getElementById("askButton");
+  const answer = document.getElementById("askAnswer");
+  if (!input || !input.value.trim()) return;
+
+  button.disabled = true;
+  answer.hidden = false;
+  answer.className = "ask-answer loading";
+  answer.textContent = "Thinking...";
+
+  try {
+    const res = await fetch("/api/ask", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ question: input.value.trim() }),
+    });
+    const data = await res.json();
+    if (res.ok) {
+      answer.className = "ask-answer";
+      answer.textContent = data.answer;
+    } else {
+      answer.className = "ask-answer error";
+      answer.textContent = data.error || "Something went wrong. Please try again.";
+    }
+  } catch (e) {
+    answer.className = "ask-answer error";
+    answer.textContent = "Could not reach the server. Please try again.";
+  } finally {
+    button.disabled = false;
+  }
+}
+
+document.addEventListener("DOMContentLoaded", () => {
+  const input = document.getElementById("askInput");
+  if (input) {
+    input.addEventListener("keydown", (e) => {
+      if (e.key === "Enter") askAir();
+    });
+  }
+});
+
 // --- trends page: daily, monthly, diurnal ---
 function renderTrendCharts() {
   const daily = document.getElementById("dailyChart");

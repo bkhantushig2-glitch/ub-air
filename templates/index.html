@@ -54,6 +54,13 @@
 </section>
 {% endif %}
 
+{% if ai_summary %}
+<section class="ai-summary">
+  <div class="ai-tag">AI summary</div>
+  <p>{{ ai_summary }}</p>
+</section>
+{% endif %}
+
 <section>
   <h2>Other pollutants &mdash; what each one means</h2>
   <div class="grid">
@@ -79,6 +86,19 @@
     {% for item in advice %}<li>{{ item }}</li>{% endfor %}
   </ul>
 </section>
+
+{% if ai_available %}
+<section class="ask-section">
+  <h2>Ask about today's air</h2>
+  <p class="muted">Type a question in plain language &mdash; the answer uses the live readings above.</p>
+  <div class="ask-box">
+    <input type="text" id="askInput" placeholder="e.g. Can my kids play outside this afternoon?"
+           autocomplete="off">
+    <button id="askButton" onclick="askAir()">Ask</button>
+  </div>
+  <div id="askAnswer" class="ask-answer" hidden></div>
+</section>
+{% endif %}
 
 <section>
   <h2>Last 48 hours</h2>
