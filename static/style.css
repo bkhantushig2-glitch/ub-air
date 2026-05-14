@@ -75,9 +75,39 @@ a { color: var(--accent); }
   background: var(--surface); border: 1px solid var(--line);
   border-radius: 12px; padding: 14px;
 }
-.card-label { font-size: 0.8rem; color: var(--muted); font-weight: 600; }
-.card-value { font-size: 1.7rem; font-weight: 700; margin-top: 4px; }
-.card-unit { font-size: 0.8rem; color: var(--muted); }
+.card-top { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+.card-label { font-size: 0.9rem; color: var(--ink); font-weight: 700; }
+.card-value { font-size: 1.7rem; font-weight: 700; margin-top: 6px; }
+.card-unit { font-size: 0.8rem; color: var(--muted); font-weight: 600; }
+.card-what { font-size: 0.8rem; color: var(--muted); margin-top: 6px; margin-bottom: 0; line-height: 1.45; }
+.chip {
+  color: #fff; font-size: 0.68rem; font-weight: 700; padding: 3px 8px;
+  border-radius: 999px; white-space: nowrap;
+}
+
+/* plain-language headline */
+.headline {
+  font-size: 1.15rem; font-weight: 600; line-height: 1.5;
+  margin: 14px 0 4px;
+}
+
+/* Good -> Hazardous scale bar */
+.scale-bar {
+  position: relative; height: 16px; border-radius: 999px; margin: 6px 0 8px;
+  background: linear-gradient(to right,
+    #16a34a 0%, #16a34a 20%, #eab308 20%, #eab308 40%,
+    #f97316 40%, #f97316 60%, #dc2626 60%, #dc2626 80%,
+    #9333ea 80%, #9333ea 100%);
+}
+.scale-marker {
+  position: absolute; top: -5px; width: 6px; height: 26px;
+  background: var(--ink); border: 2px solid #fff; border-radius: 3px;
+  transform: translateX(-50%); box-shadow: 0 1px 4px rgba(0,0,0,0.4);
+}
+.scale-labels {
+  display: flex; justify-content: space-between;
+  font-size: 0.72rem; color: var(--muted); font-weight: 600;
+}
 
 /* advice */
 .advice-list { list-style: none; }

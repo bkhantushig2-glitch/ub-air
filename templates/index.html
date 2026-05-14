@@ -5,6 +5,8 @@
 <h1>Ulaanbaatar air quality</h1>
 <p class="muted">Latest reading: {{ snapshot.time }} (local time)</p>
 
+<p class="headline">{{ headline }}</p>
+
 {% if stale %}
 <div class="banner warn">
   Live data source is unreachable right now &mdash; showing the last saved reading
@@ -38,24 +40,34 @@
   </div>
 </section>
 
+{% if scale_pos is not none %}
+<section class="scale-section">
+  <h2>Where today sits</h2>
+  <div class="scale-bar">
+    <div class="scale-marker" style="left: {{ scale_pos }}%;" title="PM2.5 {{ snapshot.pm2_5 }} &micro;g/m&sup3;"></div>
+  </div>
+  <div class="scale-labels">
+    <span>Good</span><span>Moderate</span><span>High</span>
+    <span>Very High</span><span>Hazardous</span>
+  </div>
+  <p class="muted">PM2.5 measured in &micro;g/m&sup3; &mdash; micrograms of particles per cubic metre of air.</p>
+</section>
+{% endif %}
+
 <section>
-  <h2>Other pollutants</h2>
+  <h2>Other pollutants &mdash; what each one means</h2>
   <div class="grid">
-    {% set cards = [
-      ('PM10', snapshot.pm10, '&micro;g/m&sup3;'),
-      ('US AQI', snapshot.us_aqi, us_aqi_label),
-      ('SO&#8322; (coal burning)', snapshot.sulphur_dioxide, '&micro;g/m&sup3;'),
-      ('NO&#8322;', snapshot.nitrogen_dioxide, '&micro;g/m&sup3;'),
-      ('CO', snapshot.carbon_monoxide, '&micro;g/m&sup3;'),
-      ('Ozone', snapshot.ozone, '&micro;g/m&sup3;'),
-      ('Dust', snapshot.dust, '&micro;g/m&sup3;'),
-      ('Temperature', snapshot.temperature_2m, '&deg;C'),
-    ] %}
-    {% for label, value, unit in cards %}
+    {% for card in cards %}
     <div class="card">
-      <div class="card-label">{{ label | safe }}</div>
-      <div class="card-value">{{ value if value is not none else '--' }}</div>
-      <div class="card-unit">{{ unit | safe }}</div>
+      <div class="card-top">
+        <span class="card-label">{{ card.name }}</span>
+        {% if card.status %}
+        <span class="chip" style="background: {{ card.status.color }};">{{ card.status.label }}</span>
+        {% endif %}
+      </div>
+      <div class="card-value">{{ card.value if card.value is not none else '--' }}
+        <span class="card-unit">{{ card.unit }}</span></div>
+      <p class="card-what">{{ card.what }}</p>
     </div>
     {% endfor %}
   </div>

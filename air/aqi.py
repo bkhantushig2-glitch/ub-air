@@ -70,6 +70,119 @@ def dust_storm_status(pm10, pm2_5, dust):
     }
 
 
+# Plain-language info + good/moderate/high bands for each dashboard metric.
+# bands: list of (upper_bound, label, color); the last bound is float("inf").
+# A `bands` of None means the metric has no health scale (e.g. temperature).
+_GREEN, _YELLOW, _ORANGE, _RED, _PURPLE = "#16a34a", "#eab308", "#f97316", "#dc2626", "#9333ea"
+
+POLLUTANT_INFO = {
+    "pm2_5": {
+        "name": "PM2.5",
+        "what": "Tiny particles from smoke and burning - small enough to reach deep "
+                "into your lungs. The main health risk in UB's winter air.",
+        "bands": [(12.0, "Good", _GREEN), (35.4, "Moderate", _YELLOW),
+                  (55.4, "High", _ORANGE), (150.4, "Very High", _RED),
+                  (float("inf"), "Hazardous", _PURPLE)],
+    },
+    "pm10": {
+        "name": "PM10",
+        "what": "Larger dust and soil particles. A jump here without a PM2.5 jump "
+                "usually means a dust storm, not smoke.",
+        "bands": [(50, "Good", _GREEN), (100, "Moderate", _YELLOW),
+                  (150, "High", _ORANGE), (float("inf"), "Very High", _RED)],
+    },
+    "us_aqi": {
+        "name": "US AQI",
+        "what": "A single 0-500 score that combines all pollutants into one number. "
+                "Under 50 is good; over 150 is unhealthy for everyone.",
+        "bands": [(50, "Good", _GREEN), (100, "Moderate", _YELLOW),
+                  (150, "Unhealthy (sensitive)", _ORANGE), (200, "Unhealthy", _RED),
+                  (300, "Very Unhealthy", _PURPLE), (float("inf"), "Hazardous", "#7f1d1d")],
+    },
+    "sulphur_dioxide": {
+        "name": "SO₂",
+        "what": "Sulphur dioxide - a gas released by burning coal. High levels mean "
+                "a lot of stove and power-plant smoke is in the air.",
+        "bands": [(40, "Good", _GREEN), (125, "Moderate", _YELLOW),
+                  (350, "High", _ORANGE), (float("inf"), "Very High", _RED)],
+    },
+    "nitrogen_dioxide": {
+        "name": "NO₂",
+        "what": "Nitrogen dioxide - comes mostly from traffic and combustion. "
+                "Irritates the airways at high levels.",
+        "bands": [(25, "Good", _GREEN), (100, "Moderate", _YELLOW),
+                  (200, "High", _ORANGE), (float("inf"), "Very High", _RED)],
+    },
+    "carbon_monoxide": {
+        "name": "CO",
+        "what": "Carbon monoxide - an invisible gas from incomplete burning. "
+                "Outdoor levels are usually well below harmful amounts.",
+        "bands": [(4000, "Good", _GREEN), (10000, "Moderate", _YELLOW),
+                  (30000, "High", _ORANGE), (float("inf"), "Very High", _RED)],
+    },
+    "ozone": {
+        "name": "Ozone",
+        "what": "Ground-level ozone - forms in sunlight and can irritate the lungs. "
+                "Tends to be higher on warm, sunny afternoons.",
+        "bands": [(100, "Good", _GREEN), (160, "Moderate", _YELLOW),
+                  (240, "High", _ORANGE), (float("inf"), "Very High", _RED)],
+    },
+    "dust": {
+        "name": "Dust",
+        "what": "Modelled dust concentration. Rises during Gobi dust storms, which "
+                "are most common in spring.",
+        "bands": [(50, "Low", _GREEN), (200, "Moderate", _YELLOW),
+                  (500, "High", _ORANGE), (float("inf"), "Very High", _RED)],
+    },
+    "temperature_2m": {
+        "name": "Temperature",
+        "what": "Air temperature. It matters here because cold, calm air traps stove "
+                "smoke close to the ground - the winter inversion effect.",
+        "bands": None,
+    },
+}
+
+
+def pollutant_status(key, value):
+    """Return {label, color} for a pollutant value, or None if it has no scale."""
+    info = POLLUTANT_INFO.get(key)
+    if info is None or info["bands"] is None or value is None:
+        return None
+    for upper, label, color in info["bands"]:
+        if value <= upper:
+            return {"label": label, "color": color}
+    return None
+
+
+def headline(pm25, category):
+    """One plain-language sentence describing the current air for any visitor."""
+    if pm25 is None:
+        return "We don't have a current air-quality reading for Ulaanbaatar right now."
+    label = category["label"].lower()
+    lead = f"Ulaanbaatar's air is {label} right now ({pm25:.0f} µg/m³ of PM2.5)"
+    tails = {
+        "good": " - a healthy day to be outside.",
+        "moderate": " - fine for most people, but very sensitive groups should pay attention.",
+        "unhealthy for sensitive groups": " - children, the elderly, and people with "
+            "heart or lung conditions should limit time outdoors.",
+        "unhealthy": " - everyone should cut back on outdoor activity and wear a mask outside.",
+        "very unhealthy": " - avoid going outside and keep windows closed.",
+        "hazardous": " - a health emergency; stay indoors with air filtration running.",
+    }
+    return lead + tails.get(label, ".")
+
+
+def scale_position(pm25):
+    """Position (0-100%) of a PM2.5 value along a Good->Hazardous visual scale.
+
+    The scale is capped at 250 ug/m3 (top of 'Very Unhealthy') so the marker
+    stays on the bar during extreme readings.
+    """
+    if pm25 is None:
+        return None
+    return round(min(pm25, 250) / 250 * 100, 1)
+
+
 def health_advice(pm25_now, pm25_forecast):
     """Plain-language 'what should I do' guidance from now + tomorrow's PM2.5."""
     now = pm25_category(pm25_now)
